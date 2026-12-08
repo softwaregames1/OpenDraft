@@ -250,7 +250,8 @@
     "spellCheck": "वर्तनी जाँच…",
     "autoWritingSuggestions": "ऑटो लेखन सुझाव",
     "writingSuggestions": "लेखन सुझाव…",
-    "grammarSpellingSettings": "व्याकरण और वर्तनी सेटिंग्स…"
+    "grammarSpellingSettings": "व्याकरण और वर्तनी सेटिंग्स…",
+    "insertSymbol": "चिह्न डालें…"
   },
   "format": {
     "format": "फ़ॉर्मैट",

@@ -270,7 +270,8 @@
     "spellCheck": "التدقيق الإملائي…",
     "autoWritingSuggestions": "اقتراحات الكتابة التلقائية",
     "writingSuggestions": "اقتراحات الكتابة…",
-    "grammarSpellingSettings": "إعدادات القواعد والإملاء…"
+    "grammarSpellingSettings": "إعدادات القواعد والإملاء…",
+    "insertSymbol": "إدراج رمز…"
   },
   "format": {
     "format": "تنسيق",

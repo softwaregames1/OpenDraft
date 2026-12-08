@@ -538,5 +538,22 @@
     "putOn": "{{scene}}. sahneyi bir güne koy",
     "putOnDay": "Bir güne koy…",
     "sceneNotFound": "Bu sahne bu arada senaryoda değişti. Tekrar deneyin."
+  },
+  "insertText": {
+    "noLine": "Önce imleci senaryonun bir satırına koyun.",
+    "readOnly": "Bu senaryo salt okunur, bu yüzden içine bir şey eklenemez."
+  },
+  "symbols": {
+    "title": "Sembol Ekle",
+    "intro": "İmlecin olduğu yere eklemek için bir sembole tıklayın.",
+    "groups": {
+      "recent": "Son kullanılanlar",
+      "punctuation": "Noktalama",
+      "letters": "Aksanlı harfler",
+      "music": "Müzik ve işaretler",
+      "currency": "Para birimleri",
+      "math": "Sayılar ve matematik",
+      "arrows": "Oklar ve şekiller"
+    }
   }
 }

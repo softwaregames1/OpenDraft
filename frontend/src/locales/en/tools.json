@@ -538,5 +538,22 @@
     "putOn": "Put scene {{scene}} on a day",
     "putOnDay": "Put on a day…",
     "sceneNotFound": "That scene changed in the script meanwhile. Try again."
+  },
+  "insertText": {
+    "noLine": "Put the cursor in a line of the script first.",
+    "readOnly": "This script is read-only, so nothing can be put into it."
+  },
+  "symbols": {
+    "title": "Insert Symbol",
+    "intro": "Click a symbol to put it in at the cursor.",
+    "groups": {
+      "recent": "Recently used",
+      "punctuation": "Punctuation",
+      "letters": "Accented letters",
+      "music": "Music and marks",
+      "currency": "Currency",
+      "math": "Numbers and maths",
+      "arrows": "Arrows and shapes"
+    }
   }
 }

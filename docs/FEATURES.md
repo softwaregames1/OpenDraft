@@ -84,6 +84,7 @@ A complete list of features in OpenDraft.
 
 ## Editing Tools
 
+- **Insert Symbol** -- Dashes, curly quotes, accented letters, music notes, currency and more, one click each, with the last used first
 - **Search & Replace** -- Find and replace across your screenplay
 - **Spell Check** -- Built-in spell checker with custom dictionary support
 - **Production Tags** -- Tag elements for production planning

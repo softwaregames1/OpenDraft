@@ -255,7 +255,8 @@
     "spellCheck": "Verificar ortografia…",
     "autoWritingSuggestions": "Sugestões de escrita automáticas",
     "writingSuggestions": "Sugestões de escrita…",
-    "grammarSpellingSettings": "Configurações de gramática e ortografia…"
+    "grammarSpellingSettings": "Configurações de gramática e ortografia…",
+    "insertSymbol": "Inserir símbolo…"
   },
   "format": {
     "format": "Formatar",

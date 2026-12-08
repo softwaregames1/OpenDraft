@@ -568,5 +568,22 @@
     "putOn": "Colocar a cena {{scene}} em um dia",
     "putOnDay": "Colocar em um dia…",
     "sceneNotFound": "Essa cena mudou no roteiro enquanto isso. Tente de novo."
+  },
+  "insertText": {
+    "noLine": "Primeiro coloque o cursor numa linha do roteiro.",
+    "readOnly": "Este roteiro é somente leitura, então nada pode ser inserido nele."
+  },
+  "symbols": {
+    "title": "Inserir símbolo",
+    "intro": "Clique num símbolo para inseri-lo no cursor.",
+    "groups": {
+      "recent": "Usados recentemente",
+      "punctuation": "Pontuação",
+      "letters": "Letras acentuadas",
+      "music": "Música e sinais",
+      "currency": "Moedas",
+      "math": "Números e matemática",
+      "arrows": "Setas e formas"
+    }
   }
 }

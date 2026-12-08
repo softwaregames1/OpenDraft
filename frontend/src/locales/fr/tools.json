@@ -571,7 +571,7 @@
   },
   "insertText": {
     "noLine": "Placez d’abord le curseur sur une ligne du scénario.",
-    "readOnly": "Ce script est en lecture seule : rien ne peut y être inséré."
+    "readOnly": "Ce script est en lecture seule, rien ne peut donc y être inséré."
   },
   "symbols": {
     "title": "Insérer un symbole",

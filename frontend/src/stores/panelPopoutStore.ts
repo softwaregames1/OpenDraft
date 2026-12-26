@@ -18,7 +18,7 @@
 import { create } from 'zustand';
 import { isTauri, isMobileTauri } from '../services/platform';
 import { availableMonitorsOnDesktop } from '../services/desktopWindowApi';
-import { cascade, mirrorDocument, forwardShortcut, parseBounds, placePanelWindow, popupFeatures,
+import { cascade, mirrorDocument, forwardShortcut, pageBounds, parseBounds, placePanelWindow, popupFeatures,
   type DisplayArea, type WindowBounds } from '../utils/panelPopoutDom';
 
 export interface PanelWindowEntry {
@@ -80,6 +80,9 @@ let appEditorContent: { left: number; top: number } | null = null;
  * (panel_windows.rs); elsewhere screenX and friends are right. */
 const nativeFrames = new Map<string, WindowBounds | null>();
 let frameTimer: number | null = null;
+
+/** The page size asked for each window (pageBounds). */
+const askedSizes = new Map<string, { width: number; height: number }>();
 
 async function invokeApp<T>(command: string, args?: Record<string, unknown>): Promise<T> {
   const { invoke } = await import('@tauri-apps/api/core');
@@ -156,8 +159,7 @@ function readBounds(key: string): WindowBounds | null {
 function boundsOf(id: string, win: Window): WindowBounds | null {
   if (nativeFrames.has(id)) return nativeFrames.get(id) ?? null;
   try {
-    if (win.closed || !win.outerWidth || !win.outerHeight) return null;
-    return { left: win.screenX, top: win.screenY, width: win.outerWidth, height: win.outerHeight };
+    return win.closed ? null : pageBounds(win, askedSizes.get(id));
   } catch {
     return null;
   }
@@ -276,6 +278,7 @@ function dispose(id: string) {
   cleanups.get(id)?.();
   cleanups.delete(id);
   nativeFrames.delete(id);
+  askedSizes.delete(id);
 }
 
 /** Bring a panel window to the front. The macOS app ignores a page's
@@ -387,6 +390,7 @@ export const usePanelPopoutStore = create<PanelPopoutState>((set, get) => {
       }
       try {
         const opened = win;
+        askedSizes.set(id, { width: bounds.width, height: bounds.height });
         const root = prepare(id, panel, opened, title, () => {
           // The window went (closed by the writer): its panels go back.
           panelLog('info', `window ${id} went; its panels go back`);

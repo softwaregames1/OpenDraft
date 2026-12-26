@@ -5,7 +5,9 @@ import { dragCarriesFiles } from '../utils/fileDropGuard';
 import { isNotFoundError } from '../utils/notFound';
 import { usePluginDataStore } from '../stores/pluginDataStore';
 import React, { useEffect, useLayoutEffect, useCallback, useRef, useState, useMemo, useSyncExternalStore } from 'react';
-import { panelResize } from '../utils/panelResize';
+import {
+  MIN_BOTTOM_HEIGHT, clampBottomHeight, panelColumns, panelDrag, panelResize, readPanelSizes, writePanelSizes, type PanelSide,
+} from '../utils/panelResize';
 import { ModalOverlay } from './ModalOverlay';
 import { useTranslation, Trans } from 'react-i18next';
 import { t as tg } from '../i18n';
@@ -684,61 +686,52 @@ const ScreenplayEditor: React.FC = () => {
   }, []);
 
   // ── Panel resize state ──
-  const [navWidth, setNavWidth] = useState(240);
-  const [rightPanelWidth, setRightPanelWidth] = useState(300);
+  const [initialPanelSizes] = useState(() => readPanelSizes(window.innerHeight));
+  const [navWidth, setNavWidth] = useState(initialPanelSizes.left);
+  const [rightPanelWidth, setRightPanelWidth] = useState(initialPanelSizes.right);
   /** Height of the bottom dock when it holds more than Table Read. */
-  const [bottomDockHeight, setBottomDockHeight] = useState(260);
-  const handleBottomResizePointerDown = useCallback((e: React.PointerEvent) => {
-    e.preventDefault();
-    const startY = e.clientY;
-    const startHeight = bottomDockHeight;
-    const move = (ev: PointerEvent) => {
-      setBottomDockHeight(Math.max(120, Math.min(Math.round(window.innerHeight * 0.7), startHeight - (ev.clientY - startY))));
-    };
+  const [bottomDockHeight, setBottomDockHeight] = useState(initialPanelSizes.bottom);
+  useEffect(() => {
+    writePanelSizes({ left: navWidth, right: rightPanelWidth, bottom: bottomDockHeight });
+  }, [navWidth, rightPanelWidth, bottomDockHeight]);
+
+  /** Follow the pointer until it is let go, or the system takes it away. */
+  const trackResize = useCallback((cursor: string, move: (event: PointerEvent) => void) => {
     const up = () => {
       document.removeEventListener('pointermove', move);
       document.removeEventListener('pointerup', up);
+      document.removeEventListener('pointercancel', up);
       document.body.style.cursor = '';
       document.body.style.userSelect = '';
     };
     document.addEventListener('pointermove', move);
     document.addEventListener('pointerup', up);
-    document.body.style.cursor = 'row-resize';
+    document.addEventListener('pointercancel', up);
+    document.body.style.cursor = cursor;
     document.body.style.userSelect = 'none';
-  }, [bottomDockHeight]);
+  }, []);
 
-  const resizingRef = useRef<'left' | 'right' | null>(null);
-  const resizeStartXRef = useRef(0);
-  const resizeStartWidthRef = useRef(0);
-
-  const handleResizePointerDown = useCallback((side: 'left' | 'right', e: React.PointerEvent) => {
+  const handleBottomResizePointerDown = useCallback((e: React.PointerEvent) => {
     e.preventDefault();
-    resizingRef.current = side;
-    resizeStartXRef.current = e.clientX;
-    resizeStartWidthRef.current = side === 'left' ? navWidth : rightPanelWidth;
+    const startY = e.clientY;
+    trackResize('row-resize', (ev) => {
+      setBottomDockHeight(clampBottomHeight(bottomDockHeight - (ev.clientY - startY), window.innerHeight));
+    });
+  }, [bottomDockHeight, trackResize]);
 
-    const handlePointerMove = (ev: PointerEvent) => {
-      const delta = ev.clientX - resizeStartXRef.current;
-      if (resizingRef.current === 'left') {
-        setNavWidth(Math.max(160, Math.min(500, resizeStartWidthRef.current + delta)));
-      } else {
-        setRightPanelWidth(Math.max(200, Math.min(600, resizeStartWidthRef.current - delta)));
-      }
-    };
-
-    const handlePointerUp = () => {
-      resizingRef.current = null;
-      document.removeEventListener('pointermove', handlePointerMove);
-      document.removeEventListener('pointerup', handlePointerUp);
-      document.body.style.cursor = '';
-      document.body.style.userSelect = '';
-    };
-
-    document.addEventListener('pointermove', handlePointerMove);
-    document.addEventListener('pointerup', handlePointerUp);
-    document.body.style.cursor = 'col-resize';
-    document.body.style.userSelect = 'none';
-  }, [navWidth, rightPanelWidth]);
+  const handleResizePointerDown = useCallback((side: PanelSide, e: React.PointerEvent) => {
+    e.preventDefault();
+    const startX = e.clientX;
+    const startWidth = side === 'left' ? navWidth : rightPanelWidth;
+    const setWidth = side === 'left' ? setNavWidth : setRightPanelWidth;
+    const handle = e.currentTarget;
+    const rtl = getComputedStyle(handle).direction === 'rtl';
+    // Between the handle and the window's edge on its side: the panels.
+    const edge = handle.getBoundingClientRect();
+    const space = (side === 'left') !== rtl ? edge.left : window.innerWidth - edge.right;
+    const columns = panelColumns(space, startWidth);
+    trackResize('col-resize', (ev) => setWidth(panelDrag(startWidth, ev.clientX - startX, side, rtl, columns)));
+  }, [navWidth, rightPanelWidth, trackResize]);
 
   const suggestionsPanelOpen = useSuggestModeStore((s) => s.panelOpen);
   const rightPanelVisible = scriptNotesOpen || characterProfilesOpen || tagsPanelOpen || locationDatabaseOpen || sceneDetailsOpen || dialogueTunerOpen || suggestionsPanelOpen;
@@ -6676,7 +6669,7 @@ const ScreenplayEditor: React.FC = () => {
             <WorkspaceDock dock="start" layout={renderLayout} panels={dockedPanels} renderNavigator={renderDockNavigator} width={navWidth} />
             {startDockVisible && (
               <div className="panel-resize-handle" role="separator" aria-orientation="vertical" tabIndex={0}
-                aria-label={tg('menu:pluginPanels.resize')} aria-valuenow={navWidth} aria-valuemin={160} aria-valuemax={500}
+                aria-label={tg('menu:pluginPanels.resize')} aria-valuenow={Math.round(navWidth)} aria-valuemin={160} aria-valuemax={500}
                 onKeyDown={event => {
                   const next = panelResize(navWidth, event.key, 'left', getComputedStyle(event.currentTarget).direction === 'rtl');
                   if (next !== null) { event.preventDefault(); setNavWidth(Math.max(160, Math.min(500, next))); }
@@ -6689,7 +6682,7 @@ const ScreenplayEditor: React.FC = () => {
             {!isHistoryMode && <SceneNavigator editor={editor} scrollContainer={editorMainEl} style={navStyle} />}
             {!isHistoryMode && navigatorOpen && (
               <div className="panel-resize-handle" role="separator" aria-orientation="vertical" tabIndex={0}
-                aria-label={tg('menu:pluginPanels.resize')} aria-valuenow={navWidth} aria-valuemin={160} aria-valuemax={500}
+                aria-label={tg('menu:pluginPanels.resize')} aria-valuenow={Math.round(navWidth)} aria-valuemin={160} aria-valuemax={500}
                 onKeyDown={event => {
                   const next = panelResize(navWidth, event.key, 'left', getComputedStyle(event.currentTarget).direction === 'rtl');
                   if (next !== null) { event.preventDefault(); setNavWidth(next); }
@@ -6960,12 +6953,12 @@ const ScreenplayEditor: React.FC = () => {
           <div className="fold-panel-home" ref={tableReadHome} />
           {dockLayout && bottomDockVisible && (
             <div className="panel-resize-handle panel-resize-handle-row" role="separator" aria-orientation="horizontal" tabIndex={0}
-              aria-label={tg('menu:pluginPanels.resize')} aria-valuenow={bottomDockHeight} aria-valuemin={120}
+              aria-label={tg('menu:pluginPanels.resize')} aria-valuenow={bottomDockHeight} aria-valuemin={MIN_BOTTOM_HEIGHT}
               onKeyDown={event => {
                 const step = event.key === 'ArrowUp' ? 20 : event.key === 'ArrowDown' ? -20 : 0;
                 if (!step) return;
                 event.preventDefault();
-                setBottomDockHeight((h) => Math.max(120, Math.min(Math.round(window.innerHeight * 0.7), h + step)));
+                setBottomDockHeight((h) => clampBottomHeight(h + step, window.innerHeight));
               }}
               onPointerDown={handleBottomResizePointerDown} style={{ touchAction: 'none' }} />
           )}
@@ -6975,7 +6968,7 @@ const ScreenplayEditor: React.FC = () => {
           <>
             {endDockVisible && (
               <div className="panel-resize-handle" role="separator" aria-orientation="vertical" tabIndex={0}
-                aria-label={tg('menu:pluginPanels.resize')} aria-valuenow={rightPanelWidth} aria-valuemin={200} aria-valuemax={600}
+                aria-label={tg('menu:pluginPanels.resize')} aria-valuenow={Math.round(rightPanelWidth)} aria-valuemin={200} aria-valuemax={600}
                 onKeyDown={event => {
                   const next = panelResize(rightPanelWidth, event.key, 'right', getComputedStyle(event.currentTarget).direction === 'rtl');
                   if (next !== null) { event.preventDefault(); setRightPanelWidth(Math.max(200, Math.min(600, next))); }
@@ -6996,7 +6989,7 @@ const ScreenplayEditor: React.FC = () => {
           <>
           {!isHistoryMode && rightPanelVisible && (
             <div className="panel-resize-handle" role="separator" aria-orientation="vertical" tabIndex={0}
-              aria-label={tg('menu:pluginPanels.resize')} aria-valuenow={rightPanelWidth} aria-valuemin={200} aria-valuemax={600}
+              aria-label={tg('menu:pluginPanels.resize')} aria-valuenow={Math.round(rightPanelWidth)} aria-valuemin={200} aria-valuemax={600}
               onKeyDown={event => {
                 const next = panelResize(rightPanelWidth, event.key, 'right', getComputedStyle(event.currentTarget).direction === 'rtl');
                 if (next !== null) { event.preventDefault(); setRightPanelWidth(Math.max(200, Math.min(600, next))); }

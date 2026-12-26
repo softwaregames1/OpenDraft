@@ -227,6 +227,24 @@ export function popupFeatures(bounds: WindowBounds): string {
   return `popup=yes,left=${bounds.left},top=${bounds.top},width=${bounds.width},height=${bounds.height}`;
 }
 
+/** Where a window is, with the size of its page: that is the size a browser
+ * asks for when it opens one (popupFeatures). Remembering the whole window's
+ * size made it grow by its title bar every time it was opened. Browsers round
+ * the size `asked` for, so a page within a pixel or two of it has not been
+ * resized and keeps it; the rounding would add up otherwise. Null when the
+ * window does not say. */
+export function pageBounds(
+  win: Pick<Window, 'screenX' | 'screenY' | 'innerWidth' | 'innerHeight'>,
+  asked?: { width: number; height: number },
+): WindowBounds | null {
+  if (!win.innerWidth || !win.innerHeight) return null;
+  const size = (now: number, was: number | undefined) => (was !== undefined && Math.abs(now - was) <= 2 ? was : now);
+  return {
+    left: win.screenX, top: win.screenY,
+    width: size(win.innerWidth, asked?.width), height: size(win.innerHeight, asked?.height),
+  };
+}
+
 /** Watch an element's size with its own window's ResizeObserver. A panel
  * popped out into another window is observed from that window: WebKit
  * processes an observer per document, and one from the editor's window

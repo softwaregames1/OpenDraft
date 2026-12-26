@@ -5651,6 +5651,10 @@ const MenuBar: React.FC<MenuBarProps> = ({
               <div className="about-section-title">What's New in 2.21.0</div>
               <div className="about-changelog">
               {/* i18n-ignore-start: release notes stay English in phase 1 */}
+              <div className="about-subsection-title">v2.21.1</div>
+              <ul className="about-list">
+                <li><strong>Panels Are Easier to Resize</strong> &mdash; The edge of Notes and the other side panels has a grip and is easier to take hold of, and it stays under the pointer when two panels are side by side. Panels keep the size you gave them the next time you open OpenDraft. A panel in its own window reopens at the size you left it instead of a little taller each time.</li>
+              </ul>
               <div className="about-subsection-title">v2.21.0</div>
               <ul className="about-list">
                 <li><strong>More Script Formats</strong> &mdash; New formats for <em>Half-Hour Single-Cam</em>, <em>Vertical Series</em>, <em>Animation</em>, <em>Musical</em>, <em>Stage Play (UK)</em>, <em>BBC Radio Drama</em> and <em>BBC Radio Sitcom</em>. In <em>Format &rarr; Script Format Preferences&hellip;</em>, tick the ones you want. A new Multi-Cam Sitcom script letters its scenes A, B, C, page lengths for TV formats are up to date, stage plays can print act, scene and page at the top of each page, and musicals get a <em>Musical Numbers</em> report.</li>

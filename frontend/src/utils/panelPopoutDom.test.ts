@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MIN_PANEL_WINDOW, cascade, onSomeDisplay, parseBounds, placePanelWindow, popupFeatures, shouldForwardShortcut } from './panelPopoutDom';
+import { MIN_PANEL_WINDOW, cascade, onSomeDisplay, pageBounds, parseBounds, placePanelWindow, popupFeatures, shouldForwardShortcut } from './panelPopoutDom';
 
 const key = (key: string, mods: Partial<{ meta: boolean; ctrl: boolean; alt: boolean }> = {}, tagName?: string, editable = false) => ({
   key, metaKey: !!mods.meta, ctrlKey: !!mods.ctrl, altKey: !!mods.alt,
@@ -97,5 +97,15 @@ describe('remembered panel window bounds', () => {
 
   it('asks for a popup window, not a tab', () => {
     expect(popupFeatures({ left: 1, top: 2, width: 3, height: 4 })).toBe('popup=yes,left=1,top=2,width=3,height=4');
+  });
+
+  it('remembers the size of the page, so a window reopens the size it was left', () => {
+    const win = { screenX: 50, screenY: 60, innerWidth: 420, innerHeight: 700, outerWidth: 436, outerHeight: 739 };
+    const left = { left: 50, top: 60, width: 420, height: 700 };
+    expect(pageBounds(win)).toEqual(left);
+    expect(pageBounds(win, { width: 300, height: 640 })).toEqual(left);
+    // Rounded by the browser, not resized.
+    expect(pageBounds(win, { width: 420, height: 701 })).toEqual({ ...left, height: 701 });
+    expect(pageBounds({ ...win, innerWidth: 0 })).toBeNull();
   });
 });

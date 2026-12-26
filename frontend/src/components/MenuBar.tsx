@@ -20,7 +20,7 @@ import { createPortal } from 'react-dom';
 import { Editor } from '@tiptap/react';
 import type { JSONContent } from '@tiptap/core';
 import { useEditorStore, DEFAULT_PAGE_LAYOUT, printedPageNumber, resolveHeaderFooter, useEditorFields } from '../stores/editorStore';
-import { activeTemplateHints, computeBreaks, sceneStartPages } from '../editor/pagination';
+import { activeTemplateHints, computeBreaks } from '../editor/pagination';
 import type { DocumentOrigin } from '../stores/editorStore';
 import { useProjectStore } from '../stores/projectStore';
 import { useAssetStore } from '../stores/assetStore';
@@ -69,6 +69,7 @@ import {
 } from '../utils/linkedFileFormat';
 import { useLinkedFileStore, autoSaveAppliesToOpenDocument } from '../stores/linkedFileStore';
 import { exportPDF, renderPDF, type PDFExportOptions, type PdfPageSelection } from '../utils/pdfExporter';
+import { printedPages } from '../utils/printedPages';
 import { withLargePrint } from '../utils/largePrint';
 import { buildExportFootnotePlan } from '../utils/exportFootnotes';
 import { downloadDocx } from '../utils/docxExporter';
@@ -2111,10 +2112,7 @@ const MenuBar: React.FC<MenuBarProps> = ({
       ]);
       const doc = exportJSON(editor);
       const node = editor.schema.nodeFromJSON(doc);
-      const { breaks, pageLabels } = computeBreaks(node, s.pageLayout, activeTemplateHints());
-      // The numbers the script prints: locked labels, or counted from the starting page number.
-      const start = resolveHeaderFooter(s.pageLayout).startingPageNumber;
-      const pages = sceneStartPages(node, breaks).map((page) => pageLabels?.[page - 1] ?? printedPageNumber(page, start));
+      const pages = printedPages(node, s.pageLayout).filter((_, index) => node.child(index).type.name === 'sceneHeading');
       const file = schedulingExport({
         doc,
         characterProfiles: s.characterProfiles,
@@ -5651,6 +5649,10 @@ const MenuBar: React.FC<MenuBarProps> = ({
               <div className="about-section-title">What's New in 2.21.0</div>
               <div className="about-changelog">
               {/* i18n-ignore-start: release notes stay English in phase 1 */}
+              <div className="about-subsection-title">v2.22.0</div>
+              <ul className="about-list">
+                <li><strong>Clearance List</strong> &mdash; Before a script is shot, somebody has to check its names. The new <em>Clearance List</em> in <em>Tools &rarr; Analytics &rarr; Reports&hellip;</em> gathers what a clearance researcher looks at: the characters, the people, businesses, brands and phone numbers in the dialogue and the description, the locations and the music, each with its scenes, its pages and the line it comes from. It is a list of what to check, made on your device; it never says that a name is clear.</li>
+              </ul>
               <div className="about-subsection-title">v2.21.0</div>
               <ul className="about-list">
                 <li><strong>More Script Formats</strong> &mdash; New formats for <em>Half-Hour Single-Cam</em>, <em>Vertical Series</em>, <em>Animation</em>, <em>Musical</em>, <em>Stage Play (UK)</em>, <em>BBC Radio Drama</em> and <em>BBC Radio Sitcom</em>. In <em>Format &rarr; Script Format Preferences&hellip;</em>, tick the ones you want. A new Multi-Cam Sitcom script letters its scenes A, B, C, page lengths for TV formats are up to date, stage plays can print act, scene and page at the top of each page, and musicals get a <em>Musical Numbers</em> report.</li>

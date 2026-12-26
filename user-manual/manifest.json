@@ -1,5 +1,5 @@
 {
-  "version": "e825ab0d6cd7e36a",
+  "version": "066fb4839c9bee47",
   "pages": [
     {
       "slug": "index.html",
@@ -59,7 +59,7 @@
       "slug": "scene-navigator.html",
       "title": "Scene Navigator",
       "section": "Story Planning",
-      "hash": "c845653676a3934a"
+      "hash": "c2e4fe9672601e1e"
     },
     {
       "slug": "index-cards.html",

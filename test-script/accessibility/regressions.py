@@ -1532,6 +1532,26 @@ class ReaderCopy(unittest.TestCase):
         expect(bar).to_have_count(0)
         expect(self.page.locator(".reader-feedback")).to_have_count(0)
 
+    def test_words_selected_as_soon_as_the_script_shows(self):
+        # On a busy machine the page can show the script some time before it
+        # listens for selections: React does that in a later task, held back here.
+        # It asks for one through a message, to a port or (where a library has
+        # added setImmediate) to the window.
+        self.page.add_init_script("""for (const target of [MessagePort.prototype, window]) {
+            const post = target.postMessage;
+            target.postMessage = function (...args) {
+                setTimeout(() => post.apply(this, args), 100);
+            };
+        }
+        new MutationObserver((_, observer) => {
+            const text = document.querySelector('[data-paragraph="1"]')?.firstChild;
+            if (!text) return;
+            observer.disconnect();
+            getSelection().setBaseAndExtent(text, 0, text, 8);
+        }).observe(document, { childList: true, subtree: true });""")
+        self.page.reload()
+        expect(self.page.locator(".reader-selection-bar")).to_have_count(1)
+
     def test_note_on_the_whole_script(self):
         self.page.locator(".reader-whole-script button").tap()
         box = self.page.locator(".reader-whole-script textarea")

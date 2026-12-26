@@ -22,6 +22,7 @@ are used to load jsPDF and pdf.js). Screenshots: test-script/output/ios_smoke/
 """
 import argparse
 import json
+import re
 import subprocess
 import sys
 import time
@@ -59,12 +60,21 @@ except ImportError:  # pragma: no cover — sim.py ships beside this script
 JavaScriptError = (IOSJavaScriptError, AndroidJavaScriptError)
 
 
-def asset(prefix: str, suffix: str = ".js") -> str:
-    """The hashed name of a built chunk. The simulator app embeds this same dist."""
-    matches = sorted(p.name for p in DIST.glob(f"{prefix}*{suffix}"))
+def asset(prefix: str, suffix: str = ".js", exporting: str | None = None) -> str:
+    """The hashed name of a built chunk. The simulator app embeds this same dist.
+
+    The bundler can split a library into several chunks with the same prefix;
+    `exporting` picks the one that exports that name.
+    """
+    matches = sorted(DIST.glob(f"{prefix}*{suffix}"))
     if not matches:
         raise SystemExit(f"No {prefix}*{suffix} in {DIST} — build the frontend first.")
-    return f"/assets/{matches[0]}"
+    if exporting:
+        exports = re.compile(rf"export\s*\{{[^}}]*\b{re.escape(exporting)}\s*[,}}]")
+        matches = [p for p in matches if exports.search(p.read_text(encoding="utf-8"))]
+        if not matches:
+            raise SystemExit(f"No {prefix}*{suffix} in {DIST} exports {exporting}.")
+    return f"/assets/{matches[0].name}"
 
 
 class Smoke:
@@ -284,7 +294,7 @@ class Smoke:
         return ok, f"{start['name']} → {start['to']}: {json.dumps(after)}; dialog said: {summary.get('summary')!r} {summary.get('mentions') or ''}"
 
     def pdf_roundtrip(self):
-        jspdf, pdf, worker = asset("jspdf.es.min-"), asset("pdf-"), asset("pdf.worker.min-", ".mjs")
+        jspdf, pdf, worker = asset("jspdf.es.min-", exporting="jsPDF"), asset("pdf-"), asset("pdf.worker.min-", ".mjs")
         text = self.js_async(f"""
           const {{ jsPDF }} = await import({json.dumps(jspdf)});
           const doc = new jsPDF();

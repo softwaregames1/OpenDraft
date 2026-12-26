@@ -34,6 +34,8 @@ export function watchReaderSelection(
   };
   document.addEventListener('selectionchange', update);
   document.addEventListener('pointerdown', press, true);
+  // Words can be selected as soon as the page shows, before this is listening.
+  update();
   return () => {
     document.removeEventListener('selectionchange', update);
     document.removeEventListener('pointerdown', press, true);

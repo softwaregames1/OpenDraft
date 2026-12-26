@@ -2177,10 +2177,10 @@ jobs:
     name: Build (macOS App Store)
     # Job-level, so it caps the whole job rather than one step. 60 was not
     # enough for a cold build: v0.22.0 cancelled here at exactly 60 minutes.
+    # A failed or cancelled run holds back the stores and the public release,
+    # like every other platform: 2.21.0 went out while this job was still
+    # waiting for a machine. Re-run it with `gh run rerun <run id> --failed`.
     timeout-minutes: 120
-    # Keep going even if the App Store .pkg fails — store submission is a
-    # follow-up step that should not block the public release.
-    continue-on-error: true
 
     steps:
       - name: Checkout
@@ -2434,6 +2434,9 @@ jobs:
     needs: plan
     runs-on: ubuntu-latest
     name: Build & Push Combined Docker Image
+    # Takes 18-38 minutes. In 2.21.0 it hung for 3.5 hours, and a run's failed
+    # jobs cannot be re-run until all of its jobs have finished.
+    timeout-minutes: 75
 
     steps:
       - uses: actions/checkout@v5
@@ -2537,7 +2540,6 @@ jobs:
       - name: Download macOS pkg artifact
         if: needs.plan.outputs.mas == 'true'
         uses: actions/download-artifact@v5
-        continue-on-error: true
         with:
           name: macos-pkg
           path: macos-artifacts
@@ -2649,7 +2651,7 @@ jobs:
 
           PKG=$(find macos-artifacts -name "*.pkg" 2>/dev/null | head -1)
           if [ -z "$PKG" ]; then
-            echo "::warning::No pkg file found — skipping Mac App Store upload (build-mac-appstore likely failed; submit manually as a follow-up)"
+            echo "::warning::No pkg file found — skipping Mac App Store upload"
             exit 0
           fi
 

@@ -24,6 +24,11 @@ Intel and Intel legacy), `mas` (the Mac App Store), `ios`, `android`,
 `windows` and `linux`; the Docker image always builds. Use it for a fix that
 only matters somewhere, or to keep a build out of Apple and Google review.
 
+The stores and the public release wait for every platform in the plan, the Mac
+App Store included. If a build fails or never gets a machine, nothing is
+published until it passes: once the run has ended, `gh run rerun <run id>
+--failed` repeats that build and what depends on it.
+
 - `release.sh` writes `skip-platforms: …` into an **annotated tag**. The `plan`
   job in `release.yml` reads it and skips those builds and store uploads; a
   manual re-run of the tag reads the same message (or override it with the

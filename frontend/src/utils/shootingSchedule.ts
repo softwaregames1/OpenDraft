@@ -236,6 +236,8 @@ export interface ScheduleScene {
   eighths: number;
   /** Who is in the scene, speaking or not. */
   cast: string[];
+  /** Estimated screen time; absent for another episode's scene. */
+  seconds?: number;
   /** The title of the episode it is from, when that is not the script the schedule is in. */
   episode?: string;
   /** That episode's script. */

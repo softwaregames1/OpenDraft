@@ -35,6 +35,8 @@ export interface PdfExportChoice {
   textColors: boolean;
   /** Act and sequence colour bands in the margin (utils/structureBands). */
   structureBands: boolean;
+  /** The setups logged on set, as lines down the script (utils/shootLog). */
+  linedScript: boolean;
   /** Only the first this many pages (an excerpt); null for every page. */
   firstPages: number | null;
   /** Characters whose lines are highlighted, in the order chosen. */
@@ -83,6 +85,8 @@ const PdfExportDialog: React.FC<Props> = ({ scenes, characters, onClose, onExpor
   const rememberedBands = useSettingsStore((s) => s.pdfStructureBands);
   const setPdfStructureBands = useSettingsStore((s) => s.setPdfStructureBands);
   const [structureBands, setStructureBands] = useState(rememberedBands ?? structureBandsVisible);
+  const hasSetups = useEditorStore((s) => !!s.shootLog?.setups.length);
+  const [linedScript, setLinedScript] = useState(false);
   const [watermark, setWatermark] = useState(false);
   // i18n-ignore: watermark text is written into the PDF, so it stays as it always was
   const [watermarkText, setWatermarkText] = useState('CONFIDENTIAL');
@@ -173,6 +177,7 @@ const PdfExportDialog: React.FC<Props> = ({ scenes, characters, onClose, onExpor
       watermarkText,
       textColors,
       structureBands,
+      linedScript,
       firstPages: firstPagesOnly ? firstPageCount : null,
       highlightCharacters,
       largePrint,
@@ -293,6 +298,12 @@ const PdfExportDialog: React.FC<Props> = ({ scenes, characters, onClose, onExpor
               <input type="checkbox" checked={structureBands} onChange={(e) => setStructureBands(e.target.checked)} />
               <span>{t('pdfExport.structureColors')}</span>
             </label>
+            {hasSetups && (
+              <label className="pdf-export-check">
+                <input type="checkbox" checked={linedScript} onChange={(e) => setLinedScript(e.target.checked)} />
+                <span>{t('shootLog.pdfOption')}</span>
+              </label>
+            )}
             <label className="pdf-export-check" title={t('largePrint.help')}>
               <input type="checkbox" checked={largePrint} onChange={(e) => setLargePrint(e.target.checked)} />
               <span>{t('largePrint.option')}</span>

@@ -81,6 +81,8 @@ import { besideSpeechIds, columnCharsPerLine, continuesBesideName, templateColum
 import {
   ACT_BAND_X_IN, BAND_WIDTH_IN, SEQUENCE_BAND_X_IN, hasStructureBands, structureBands, type StructureBand,
 } from './structureBands';
+import { drawLinedScript } from './linedScriptPdf';
+import { tramlines, type Setup } from './shootLog';
 
 // --- Constants matching pagination.ts ---
 
@@ -812,6 +814,8 @@ export interface PDFExportOptions {
    * (utils/structureBands). Absent or false draws none.
    */
   structureBands?: boolean;
+  /** The setups to line the script with (utils/linedScriptPdf). Absent or empty draws none. */
+  linedSetups?: readonly Setup[] | null;
 }
 
 export interface PdfPageSelection {
@@ -1292,7 +1296,7 @@ async function renderPDFAtScale(doc: JSONContent, title: string, layout: PageLay
    * kept when a page selection needs it — to know which sheets hold the
    * selected elements, and what on them to cross out.
    */
-  const placements: Placement[] | null = options?.pageSelection || options?.structureBands ? [] : null;
+  const placements: Placement[] | null = options?.pageSelection || options?.structureBands || options?.linedSetups?.length ? [] : null;
   /** The sheet each top-level block starts on, for locked page labels, and the one it ends on, for bookmarks. */
   const firstSheet = new Map<number, number>();
   const lastSheet = new Map<number, number>();
@@ -2376,6 +2380,19 @@ async function renderPDFAtScale(doc: JSONContent, title: string, layout: PageLay
         pdf.setPage(sheet);
         drawStructureBands(pdf, placements, bands, sheet);
       }
+    }
+  }
+
+  if (options?.linedSetups?.length && placements) {
+    const lines = tramlines(doc, options.linedSetups);
+    const edges = { left: layout.leftMargin * PTS_PER_INCH, right: pageWidthPt - layout.rightMargin * PTS_PER_INCH };
+    for (let sheet = titleSheets + 1; lines.length > 0 && sheet <= totalSheets; sheet++) {
+      if (keep && !keep.has(sheet)) continue;
+      pdf.setPage(sheet);
+      drawLinedScript(pdf, lines, placements, sheet, edges, (text, x, y) => {
+        pdf.setFontSize(FONT_PT);
+        drawPlain(pdf, text, x - measurePlain(pdf, text, fonts, { bold: true }) / 2, y, fonts, { bold: true });
+      });
     }
   }
 

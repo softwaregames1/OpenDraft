@@ -356,6 +356,7 @@ import { confirmTargetName } from '../utils/deleteConfirm';
 import PdfExportDialog, { type PdfExportChoice } from './PdfExportDialog';
 import { sceneHeadings, sceneRangeDocument, sceneSelectionDocument } from '../utils/pdfSceneExport';
 import { withStructureBands } from '../utils/structureBands';
+import { sceneUidOf } from '../utils/beatScenes';
 import { speakingCharacters } from '../utils/pageSelection';
 import { sanitizeExportFilename, uniqueExportFilename } from '../utils/exportFilename';
 import type { PluginExporter } from '../plugins/registry';
@@ -2365,6 +2366,7 @@ const MenuBar: React.FC<MenuBarProps> = ({
     store.setSavedSceneFilters([]);
     store.setShootingSchedule([]);
     store.setBudget(null);
+    store.setShootLog(null);
     store.setProductionContacts([]);
     store.setHouseStyle(null);
     store.setSceneFieldSetup(null);
@@ -3025,6 +3027,7 @@ const MenuBar: React.FC<MenuBarProps> = ({
         pageNumbers: choice.pageNumbers,
         textColors: choice.textColors,
         structureBands: choice.structureBands,
+        linedSetups: choice.linedScript ? useEditorStore.getState().shootLog?.setups : null,
         highlightCharacters: choice.highlightCharacters,
         pageColors: choice.pageColors,
         contentCredentials: choice.contentCredentials,
@@ -3039,6 +3042,22 @@ const MenuBar: React.FC<MenuBarProps> = ({
       console.error('PDF export failed:', err);
       showToast(t('menu:toasts.exportFailed', { message: err instanceof Error ? err.message : String(err) }), 'error');
     }
+  }, [editor, documentTitle, pageLayout, pdfOptions]);
+
+  /** Tools → Shooting Schedule → a day's log: the scenes shot that day, with their setups drawn on them. */
+  const handleExportLined = useCallback(async (sceneIds: string[]) => {
+    if (!editor) return;
+    const json = exportJSON(editor);
+    const headings = (json.content ?? []).filter((node) => node.type === 'sceneHeading');
+    const chosen = sceneIds.map((id) => headings.findIndex((node) => sceneUidOf(node.attrs) === id)).filter((i) => i >= 0);
+    const doc = sceneSelectionDocument(json, { scenes: chosen, oneScenePerPage: false });
+    const warning = await exportPDF(doc, `${documentTitle || 'Untitled'} - Lined Script`, pageLayout, {
+      ...pdfOptions(doc),
+      includeTitlePage: false,
+      pageLabels: null,
+      linedSetups: useEditorStore.getState().shootLog?.setups,
+    });
+    if (warning) showToast(warning, 'error');
   }, [editor, documentTitle, pageLayout, pdfOptions]);
 
   /**
@@ -5651,6 +5670,10 @@ const MenuBar: React.FC<MenuBarProps> = ({
               <div className="about-section-title">What's New in 2.21.0</div>
               <div className="about-changelog">
               {/* i18n-ignore-start: release notes stay English in phase 1 */}
+              <div className="about-subsection-title">v2.22.0</div>
+              <ul className="about-list">
+                <li><strong>Script Supervisor Tools</strong> &mdash; Log a shoot day as you shoot it. The new camera button on each day of <em>Tools &rarr; Analytics &rarr; Shooting Schedule&hellip;</em> keeps every setup and take, with circled takes, times, rolls and notes, and lines the scene with each setup: straight on camera, wavy off camera. Save the lined script and a daily report of scenes, pages and setups as PDF. The take log is also in <em>Reports</em>.</li>
+              </ul>
               <div className="about-subsection-title">v2.21.0</div>
               <ul className="about-list">
                 <li><strong>More Script Formats</strong> &mdash; New formats for <em>Half-Hour Single-Cam</em>, <em>Vertical Series</em>, <em>Animation</em>, <em>Musical</em>, <em>Stage Play (UK)</em>, <em>BBC Radio Drama</em> and <em>BBC Radio Sitcom</em>. In <em>Format &rarr; Script Format Preferences&hellip;</em>, tick the ones you want. A new Multi-Cam Sitcom script letters its scenes A, B, C, page lengths for TV formats are up to date, stage plays can print act, scene and page at the top of each page, and musicals get a <em>Musical Numbers</em> report.</li>
@@ -6428,7 +6451,7 @@ const MenuBar: React.FC<MenuBarProps> = ({
       <BudgetDialog editor={editor} onClose={() => setBudgetOpen(false)} />
     )}
     {scheduleOpen && editor && (
-      <ShootingScheduleDialog editor={editor} onClose={() => setScheduleOpen(false)} />
+      <ShootingScheduleDialog editor={editor} onExportLined={handleExportLined} onClose={() => setScheduleOpen(false)} />
     )}
     {storyExport && (
       <StoryExportDialog editor={editor} kind={storyExport} onClose={() => setStoryExport(null)} />
